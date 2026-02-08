@@ -11,15 +11,43 @@ Work on multiple features/bugs simultaneously without context switching hell. Ea
 
 ## Installation
 
+### From source (requires Go 1.21+)
+
 ```bash
-# Download the script
-curl -o ~/.local/bin/cwt https://raw.githubusercontent.com/luizvarela/cwt/main/cwt.sh
+go install github.com/luizvarela/cwt-cli/cmd/cwt@latest
+```
 
-# Make it executable
-chmod +x ~/.local/bin/cwt
+### From binary releases
 
-# Ensure ~/.local/bin is in your PATH
-echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
+Download the latest release for your platform from the [releases page](https://github.com/luizvarela/cwt-cli/releases):
+
+```bash
+# macOS (Apple Silicon)
+curl -Lo cwt https://github.com/luizvarela/cwt-cli/releases/latest/download/cwt_darwin_arm64.tar.gz
+tar xzf cwt_darwin_arm64.tar.gz
+chmod +x cwt
+sudo mv cwt /usr/local/bin/
+
+# macOS (Intel)
+curl -Lo cwt https://github.com/luizvarela/cwt-cli/releases/latest/download/cwt_darwin_amd64.tar.gz
+tar xzf cwt_darwin_amd64.tar.gz
+chmod +x cwt
+sudo mv cwt /usr/local/bin/
+
+# Linux (x86_64)
+curl -Lo cwt https://github.com/luizvarela/cwt-cli/releases/latest/download/cwt_linux_amd64.tar.gz
+tar xzf cwt_linux_amd64.tar.gz
+chmod +x cwt
+sudo mv cwt /usr/local/bin/
+```
+
+### Build from source
+
+```bash
+git clone https://github.com/luizvarela/cwt-cli.git
+cd cwt-cli
+make build
+# Binary at bin/cwt
 ```
 
 ## Quick Start
