@@ -19,6 +19,16 @@ NC='\033[0m'
 # Config (can be overridden via environment)
 CWT_USE_TMUX="${CWT_USE_TMUX:-auto}"  # auto, always, never
 CWT_TMUX_LAYOUT="${CWT_TMUX_LAYOUT:-claude-main}"  # claude-only, claude-main, claude-split
+CWT_SKIP_PERMISSIONS="${CWT_SKIP_PERMISSIONS:-false}"  # true to pass --dangerously-skip-permissions
+
+# Build the claude command based on config
+get_claude_cmd() {
+    if [[ "$CWT_SKIP_PERMISSIONS" == "true" ]]; then
+        echo "claude --dangerously-skip-permissions"
+    else
+        echo "claude"
+    fi
+}
 
 # Get the main repo root
 get_main_repo() {
@@ -64,7 +74,7 @@ create_tmux_splits_here() {
         claude-only)
             # Just cd and run claude in current pane
             cd "$wt_path"
-            exec claude --dangerously-skip-permissions
+            exec $(get_claude_cmd)
             ;;
         
         claude-main)
@@ -75,7 +85,7 @@ create_tmux_splits_here() {
             # Go back to left pane and run claude
             tmux select-pane -L
             cd "$wt_path"
-            exec claude --dangerously-skip-permissions
+            exec $(get_claude_cmd)
             ;;
         
         claude-split)
@@ -91,12 +101,12 @@ create_tmux_splits_here() {
             # Go to left pane for claude
             tmux select-pane -L
             cd "$wt_path"
-            exec claude --dangerously-skip-permissions
+            exec $(get_claude_cmd)
             ;;
         
         *)
             cd "$wt_path"
-            exec claude --dangerously-skip-permissions
+            exec $(get_claude_cmd)
             ;;
     esac
 }
@@ -131,16 +141,16 @@ create_tmux_session() {
     case "$CWT_TMUX_LAYOUT" in
         claude-only)
             tmux new-session -d -s "$session" -c "$wt_path"
-            tmux send-keys -t "$session" "claude --dangerously-skip-permissions" Enter
+            tmux send-keys -t "$session" "$(get_claude_cmd)" Enter
             ;;
-        
+
         claude-main)
             # Main pane (70%) for Claude on left, shell (30%) on right
             tmux new-session -d -s "$session" -c "$wt_path" -x 200 -y 50
             tmux split-window -t "$session" -h -c "$wt_path"
             # Resize: pane 0 gets 70%
             tmux resize-pane -t "$session:0.0" -x 70%
-            tmux send-keys -t "$session:0.0" "claude --dangerously-skip-permissions" Enter
+            tmux send-keys -t "$session:0.0" "$(get_claude_cmd)" Enter
             tmux send-keys -t "$session:0.1" "git status" Enter
             tmux select-pane -t "$session:0.0"
             ;;
@@ -157,7 +167,7 @@ create_tmux_session() {
             # After this split: 0=top-left, 1=top-right, 2=bottom
             # Resize top-right to 35%
             tmux resize-pane -t "$session:0.1" -x 35%
-            tmux send-keys -t "$session:0.0" "claude" Enter
+            tmux send-keys -t "$session:0.0" "$(get_claude_cmd)" Enter
             tmux send-keys -t "$session:0.1" "git status" Enter
             tmux send-keys -t "$session:0.2" "# Tests/logs here" Enter
             tmux select-pane -t "$session:0.0"
@@ -166,7 +176,7 @@ create_tmux_session() {
         *)
             warn "Unknown layout: $CWT_TMUX_LAYOUT, using claude-only"
             tmux new-session -d -s "$session" -c "$wt_path"
-            tmux send-keys -t "$session" "claude" Enter
+            tmux send-keys -t "$session" "$(get_claude_cmd)" Enter
             ;;
     esac
     
@@ -237,11 +247,13 @@ ${YELLOW}OPTIONS:${NC}
     --no-install         Don't run package manager install
     --no-tmux            Don't use tmux (this invocation only)
     --tmux               Force tmux usage (this invocation only)
+    --skip-permissions   Pass --dangerously-skip-permissions to Claude
     --layout <l>      Tmux layout: claude-only, claude-main, claude-split
 
 ${YELLOW}ENVIRONMENT:${NC}
     CWT_USE_TMUX         auto (default), always, or never
     CWT_TMUX_LAYOUT      claude-only, claude-main (default), or claude-split
+    CWT_SKIP_PERMISSIONS true to pass --dangerously-skip-permissions to Claude
 
 ${YELLOW}TMUX LAYOUTS:${NC}
     ${CYAN}claude-only${NC}    Single pane with Claude Code
@@ -340,6 +352,7 @@ cmd_new() {
             --no-install) no_install=true; shift ;;
             --no-tmux) use_tmux="no"; shift ;;
             --tmux) use_tmux="yes"; shift ;;
+            --skip-permissions) CWT_SKIP_PERMISSIONS="true"; shift ;;
             --layout) layout="$2"; shift 2 ;;
             -*) error "Unknown option: $1"; exit 1 ;;
             *)
@@ -349,7 +362,7 @@ cmd_new() {
                 shift ;;
         esac
     done
-    
+
     if [[ -z "$name" ]]; then
         error "Usage: cwt new <n> [base-branch]"
         exit 1
@@ -411,7 +424,7 @@ cmd_new() {
     else
         info "Starting Claude Code..."
         cd "$wt_path"
-        exec claude --dangerously-skip-permissions
+        exec $(get_claude_cmd)
     fi
 }
 
@@ -426,12 +439,13 @@ cmd_open() {
             --no-claude) no_claude=true; shift ;;
             --no-tmux) use_tmux="no"; shift ;;
             --tmux) use_tmux="yes"; shift ;;
+            --skip-permissions) CWT_SKIP_PERMISSIONS="true"; shift ;;
             --layout) layout="$2"; shift 2 ;;
             -*) error "Unknown option: $1"; exit 1 ;;
             *) name="$1"; shift ;;
         esac
     done
-    
+
     if [[ -z "$name" ]]; then
         error "Usage: cwt open <n>"
         exit 1
@@ -476,7 +490,7 @@ cmd_open() {
         create_tmux_session "$name" "$wt_path"
     else
         cd "$wt_path"
-        exec claude
+        exec $(get_claude_cmd)
     fi
 }
 
@@ -538,7 +552,7 @@ cmd_resume() {
     else
         info "Resuming in: $wt_path"
         cd "$wt_path"
-        exec claude --dangerously-skip-permissions
+        exec $(get_claude_cmd)
     fi
 }
 
@@ -593,7 +607,8 @@ cmd_list() {
             # Check for tmux session
             local tmux_status=""
             if [[ "$path" != "$main_repo" ]]; then
-                local wt_name="${path##*-}"
+                local wt_name=$(basename "$path")
+                wt_name="${wt_name#${project}-}"
                 local session=$(get_tmux_session_name "$wt_name")
                 if tmux_session_exists "$session" 2>/dev/null; then
                     tmux_status="${MAGENTA}[tmux]${NC}"
@@ -605,7 +620,8 @@ cmd_list() {
                 echo -e "    └─ ${CYAN}$branch${NC} $status"
                 echo -e "    └─ $path"
             else
-                local name="${path##*-}"
+                local name=$(basename "$path")
+                name="${name#${project}-}"
                 echo -e "  ${GREEN}$name${NC} $tmux_status"
                 echo -e "    └─ ${CYAN}$branch${NC} $status"
                 echo -e "    └─ $path"
@@ -631,7 +647,9 @@ cmd_status() {
             echo -e "  ${CYAN}Path:${NC} $path"
             
             # Check tmux
-            local name="${path##*-}"
+            local project=$(get_project_name)
+            local name=$(basename "$path")
+            name="${name#${project}-}"
             local session=$(get_tmux_session_name "$name")
             if tmux_session_exists "$session" 2>/dev/null; then
                 echo -e "  ${MAGENTA}Tmux:${NC} $session (active)"

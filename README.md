@@ -11,20 +11,20 @@ Work on multiple features/bugs simultaneously without context switching hell. Ea
 
 ## Installation
 
-``bash
+```bash
 # Download the script
-curl -o ~/.local/bin/cwt https://raw.githubusercontent.com/your-repo/cwt/main/cwt.sh
+curl -o ~/.local/bin/cwt https://raw.githubusercontent.com/luizvarela/cwt/main/cwt.sh
 
 # Make it executable
 chmod +x ~/.local/bin/cwt
 
 # Ensure ~/.local/bin is in your PATH
 echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc
-``
+```
 
 ## Quick Start
 
-``bash
+```bash
 # Start working on a new feature
 cwt new auth-feature
 
@@ -39,7 +39,7 @@ cwt resume auth-feature
 
 # Done with a feature? Clean up
 cwt delete auth-feature
-``
+```
 
 ## Commands
 
@@ -68,7 +68,7 @@ cwt delete auth-feature
 
 ### Create a new feature worktree
 
-``bash
+```bash
 # From main branch (default)
 cwt new user-authentication
 
@@ -83,11 +83,14 @@ cwt new quick-fix --no-tmux
 
 # Without auto-installing dependencies
 cwt new experiment --no-install
-``
+
+# With Claude's permission prompts disabled
+cwt new fast-task --skip-permissions
+```
 
 ### Resume work
 
-``bash
+```bash
 # Best way - handles everything automatically
 cwt resume auth-feature
 
@@ -99,15 +102,15 @@ cwt attach auth-feature
 
 # Just get the path
 cd $(cwt cd auth-feature)
-``
+```
 
 ### Delete a worktree
 
-``bash
+```bash
 cwt delete auth-feature
 # or
 cwt rm auth-feature
-``
+```
 
 This will:
 1. Show uncommitted changes warning (if any)
@@ -118,15 +121,15 @@ This will:
 
 ### Clean up merged branches
 
-``bash
+```bash
 cwt clean
-``
+```
 
 This finds worktrees whose branches have been merged into main/master and offers to delete them.
 
 ### List and status
 
-``bash
+```bash
 # List all worktrees
 cwt list
 
@@ -135,34 +138,34 @@ cwt status
 
 # Show active tmux sessions
 cwt sessions
-``
+```
 
 ## Tmux Layouts
 
 Use `--layout <name>` to specify pane arrangement:
 
 ### `claude-only` (default when not in tmux)
-``
+```
 ┌─────────────────────────┐
 │                         │
 │      Claude Code        │
 │                         │
 └─────────────────────────┘
-``
+```
 
 ### `claude-main`
-``
+```
 ┌─────────────────┬───────┐
 │                 │       │
 │   Claude Code   │ Shell │
 │     (70%)       │ (30%) │
 │                 │       │
 └─────────────────┴───────┘
-``
+```
 Good for running tests alongside Claude.
 
 ### `claude-split`
-``
+```
 ┌─────────────────┬───────┐
 │   Claude Code   │ Shell │
 │     (65%)       │ (35%) │
@@ -170,7 +173,7 @@ Good for running tests alongside Claude.
 │      Logs / Tests       │
 │         (30%)           │
 └─────────────────────────┘
-``
+```
 Best for full development setup with logs/server output.
 
 ## Options
@@ -181,6 +184,7 @@ Best for full development setup with logs/server output.
 | `--no-install` | Don't run package manager install |
 | `--no-tmux` | Don't use tmux (this invocation only) |
 | `--tmux` | Force tmux usage |
+| `--skip-permissions` | Pass `--dangerously-skip-permissions` to Claude Code |
 | `--layout <name>` | Tmux layout: `claude-only`, `claude-main`, `claude-split` |
 | `-h, --help` | Show help |
 | `-v, --version` | Show version |
@@ -189,13 +193,16 @@ Best for full development setup with logs/server output.
 
 Add to your `.bashrc` or `.zshrc`:
 
-``bash
+```bash
 # Tmux behavior: auto (default), always, or never
 export CWT_USE_TMUX=auto
 
 # Default layout: claude-only, claude-main, or claude-split
 export CWT_TMUX_LAYOUT=claude-main
-``
+
+# Always skip Claude's permission prompts (default: false)
+export CWT_SKIP_PERMISSIONS=true
+```
 
 ## How It Works
 
@@ -203,13 +210,13 @@ export CWT_TMUX_LAYOUT=claude-main
 
 When you run `cwt new auth-feature` in `/projects/myapp`:
 
-``
+```
 /projects/
 ├── myapp/                    # Main repo (main branch)
 ├── myapp-auth-feature/       # Worktree (feature/auth-feature branch)
 ├── myapp-bugfix-123/         # Worktree (feature/bugfix-123 branch)
 └── myapp-api-refactor/       # Worktree (feature/api-refactor branch)
-``
+```
 
 ### Branch Naming
 
@@ -238,18 +245,18 @@ The tool automatically runs install for:
 
 ### Shell Aliases
 
-``bash
+```bash
 # Add to .bashrc/.zshrc
 alias cw='cwt'
 alias cwn='cwt new'
 alias cwr='cwt resume'
 alias cwl='cwt list'
 alias cwd='cwt delete'
-``
+```
 
 ### Workflow Example
 
-``bash
+```bash
 # Morning: Start on main feature
 cwt new user-dashboard --layout claude-main
 
@@ -265,7 +272,7 @@ cwt delete hotfix-login-crash
 
 # End of week: clean all merged branches
 cwt clean
-``
+```
 
 ### Multiple Monitors
 
